@@ -1,0 +1,14 @@
+version: '3.9'
+
+services:
+  rbac:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=change-me-in-production
+      - JWT_SECRET_KEY=change-jwt-key
+    volumes:
+      - ./instance:/app/instance   # persist SQLite DB
+    restart: unless-stopped

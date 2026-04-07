@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}<span>user / overview</span>{% endblock %}
+{% block content %}
+<div class="infobox">
+  Welcome, <b>{{ current_user.full_name or current_user.username }}</b>. You have standard <b>user</b> access.
+  Use <a href="{{ url_for('user.profile') }}" style="color:var(--cyan)">My Profile</a> to request additional permissions.
+</div>
+<div class="section">
+  <div class="section-head"><span class="section-title">Your Recent Activity</span></div>
+  <div class="panel">
+    <table class="tbl">
+      <thead><tr><th>Time</th><th>Action</th><th>Resource</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for lg in own_logs %}
+        <tr>
+          <td class="mono" style="font-size:11px">{{ lg.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td style="font-size:12px">{{ lg.action }}</td>
+          <td class="mono" style="font-size:11px;color:var(--tx3)">{{ lg.resource or '—' }}</td>
+          <td><span class="badge badge-{{ lg.status | lower }}">{{ lg.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="color:var(--tx3);text-align:center;padding:20px">No activity yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

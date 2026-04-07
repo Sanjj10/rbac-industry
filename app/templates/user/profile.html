@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block breadcrumb %}<span>user / profile</span>{% endblock %}
+{% block content %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+
+  <div class="profile-card">
+    <div class="profile-header">
+      <div class="profile-avatar av-{{ current_user.role.name }}">{{ current_user.initials }}</div>
+      <div>
+        <div style="font-size:16px;font-weight:600">{{ current_user.full_name or current_user.username }}</div>
+        <div class="mono" style="font-size:12px;color:var(--tx3)">{{ current_user.email }}</div>
+        <span class="badge badge-{{ current_user.role.name }}" style="margin-top:5px;display:inline-flex">{{ current_user.role.name }}</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      {% for label, val in [
+        ('Username',     current_user.username),
+        ('Member since', current_user.created_at.strftime('%Y-%m-%d')),
+        ('Last login',   current_user.last_login.strftime('%Y-%m-%d %H:%M') if current_user.last_login else 'Never'),
+        ('Last logout',  current_user.last_logout.strftime('%Y-%m-%d %H:%M') if current_user.last_logout else 'N/A'),
+        ('MFA status',   'Enabled' if current_user.mfa_enabled else 'Disabled'),
+        ('Permissions',  current_user.get_permissions() | length ~ ' granted'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line)">
+        <span style="color:var(--tx3)">{{ label }}</span>
+        <span class="mono" style="font-size:12px">{{ val }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="profile-card">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px">Change Password</div>
+    <form method="POST" action="{{ url_for('user.change_password_view') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group" style="margin-bottom:12px">
+        <label class="form-label">Current Password</label>
+        <input class="form-ctrl" type="password" name="current_password" required>
+      </div>
+      <div class="form-group" style="margin-bottom:16px">
+        <label class="form-label">New Password</label>
+        <input class="form-ctrl" type="password" name="new_password" placeholder="Min 8, 1 uppercase, 1 number" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Update Password</button>
+    </form>
+
+    <div style="font-family:var(--mono);font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;margin:20px 0 14px">Multi-Factor Authentication</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:16px">
+      <div>
+        <div style="font-size:13px;font-weight:500">MFA Status</div>
+        <div style="font-size:12px;color:var(--tx2)">
+          {% if current_user.mfa_enabled %}
+          <span style="color:var(--green)">● Enabled — your account is protected</span>
+          {% else %}
+          <span style="color:var(--amber)">● Disabled — we recommend enabling MFA</span>
+          {% endif %}
+        </div>
+      </div>
+      <a href="{{ url_for('auth.mfa_setup') }}" class="btn {% if current_user.mfa_enabled %}btn-danger{% else %}btn-primary{% endif %}">
+        {{ 'Disable MFA' if current_user.mfa_enabled else 'Enable MFA' }}
+      </a>
+    </div>
+
+    <div style="font-family:var(--mono);font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em;margin:20px 0 14px">Request Additional Access</div>
+    <form method="POST" action="{{ url_for('user.request_access') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group" style="margin-bottom:10px">
+        <label class="form-label">Permission Needed</label>
+        <select class="form-ctrl" name="permission">
+          <option value="view_users">view_users</option>
+          <option value="view_logs">view_logs</option>
+          <option value="view_permissions">view_permissions</option>
+          <option value="view_analytics">view_analytics</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label class="form-label">Reason</label>
+        <textarea class="form-ctrl" name="reason" rows="2" placeholder="Why do you need this?" required style="resize:vertical"></textarea>
+      </div>
+      <button type="submit" class="btn">Submit Request</button>
+    </form>
+  </div>
+
+</div>
+
+{% if my_requests %}
+<div class="section">
+  <div class="section-head"><span class="section-title">My Access Requests</span></div>
+  <div class="panel">
+    <table class="tbl">
+      <thead><tr><th>Permission</th><th>Reason</th><th>Status</th><th>Submitted</th></tr></thead>
+      <tbody>
+        {% for req in my_requests %}
+        <tr>
+          <td><code style="font-family:var(--mono);font-size:11px;background:var(--bg3);padding:2px 8px;border-radius:3px;color:var(--cyan)">{{ req.permission }}</code></td>
+          <td style="font-size:12px;color:var(--tx2)">{{ req.reason }}</td>
+          <td><span class="badge badge-{{ req.status }}">{{ req.status }}</span></td>
+          <td class="mono" style="font-size:11px;color:var(--tx3)">{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="section">
+  <div class="section-head"><span class="section-title">Activity Log</span></div>
+  <div class="panel">
+    <table class="tbl">
+      <thead><tr><th>Time</th><th>Action</th><th>Resource</th><th>IP</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for lg in own_logs %}
+        <tr>
+          <td class="mono" style="font-size:11px">{{ lg.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td style="font-size:12px">{{ lg.action }}</td>
+          <td class="mono" style="font-size:11px;color:var(--tx3)">{{ lg.resource or '—' }}</td>
+          <td class="mono" style="font-size:11px;color:var(--tx3)">{{ lg.ip_address or '—' }}</td>
+          <td><span class="badge badge-{{ lg.status | lower }}">{{ lg.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="color:var(--tx3);text-align:center;padding:20px">No activity recorded</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

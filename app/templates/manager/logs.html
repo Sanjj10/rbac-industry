@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Logs{% endblock %}
+{% block page_title %}Access Logs{% endblock %}
+{% block breadcrumb %}<span>manager / logs</span>{% endblock %}
+{% block content %}
+<form method="GET" class="filter-bar">
+  <input class="form-ctrl" type="text" name="user" value="{{ filter_user }}" placeholder="Filter by username...">
+  <select class="form-ctrl" name="status" onchange="this.form.submit()">
+    <option value="ALL" {% if filter_status=='ALL' %}selected{% endif %}>All</option>
+    <option value="SUCCESS" {% if filter_status=='SUCCESS' %}selected{% endif %}>SUCCESS</option>
+    <option value="DENIED" {% if filter_status=='DENIED' %}selected{% endif %}>DENIED</option>
+    <option value="FAILED" {% if filter_status=='FAILED' %}selected{% endif %}>FAILED</option>
+  </select>
+  <button type="submit" class="btn">Search</button>
+  {% if filter_status != 'ALL' or filter_user %}<a href="{{ url_for('manager.logs') }}" class="btn">Clear</a>{% endif %}
+</form>
+<div class="panel">
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Timestamp</th><th>User</th><th>Action</th><th>Resource</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for lg in logs %}
+      <tr>
+        <td class="mono" style="color:var(--tx3)">{{ lg.id }}</td>
+        <td class="mono" style="font-size:11px">{{ lg.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td class="mono">{{ lg.username or '—' }}</td>
+        <td style="font-size:12px">{{ lg.action }}</td>
+        <td class="mono" style="font-size:11px;color:var(--tx3)">{{ lg.resource or '—' }}</td>
+        <td><span class="badge badge-{{ lg.status | lower }}">{{ lg.status }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="color:var(--tx3);text-align:center;padding:28px">No entries found</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

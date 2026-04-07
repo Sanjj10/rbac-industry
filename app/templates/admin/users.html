@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block breadcrumb %}<span>admin / users</span>{% endblock %}
+
+{% block content %}
+
+<div class="section-head">
+  <span class="section-title">All Users <span class="section-count">{{ users | length }}</span></span>
+  <button class="btn btn-primary" onclick="openModal('addModal')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Add User
+  </button>
+</div>
+
+<div class="panel">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>#</th><th>User</th><th>Email</th><th>Role</th>
+        <th>Status</th><th>Last Login</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="mono" style="color:var(--tx3)">{{ u.id }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="ua av-{{ u.role.name }}">{{ u.initials }}</div>
+            <div>
+              <div style="font-size:13px;font-weight:500">{{ u.full_name or u.username }}</div>
+              <div class="mono" style="font-size:11px">{{ u.username }}</div>
+            </div>
+          </div>
+        </td>
+        <td class="mono" style="font-size:11px;color:var(--tx2)">{{ u.email }}</td>
+        <td><span class="badge badge-{{ u.role.name }}">{{ u.role.name }}</span></td>
+        <td>
+          <span class="badge {% if u.is_active %}badge-active{% else %}badge-inactive{% endif %}">
+            {{ 'active' if u.is_active else 'suspended' }}
+          </span>
+        </td>
+        <td class="mono" style="font-size:11px;color:var(--tx3)">
+          {{ u.last_login.strftime('%Y-%m-%d %H:%M') if u.last_login else 'Never' }}
+        </td>
+        <td>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button class="btn btn-edit btn-sm"
+              onclick="openEditModal({{ u.id }}, '{{ u.username }}', '{{ u.full_name }}', '{{ u.email }}', '{{ u.role.name }}', {{ 'true' if u.is_active else 'false' }})">
+              Edit
+            </button>
+            {% if u.id != current_user.id %}
+            <form method="POST" action="{{ url_for('admin.toggle_user', uid=u.id) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {% if u.is_active %}btn-danger{% else %}btn-success{% endif %}">
+                {{ 'Suspend' if u.is_active else 'Activate' }}
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin.delete_user', uid=u.id) }}" style="display:inline"
+                  onsubmit="return confirm('Permanently delete {{ u.username }}?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+            </form>
+            {% else %}
+            <span class="mono" style="font-size:11px;color:var(--tx3);padding:4px 8px">you</span>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ── Add User Modal ─────────────────────────────────────────── -->
+<div class="modal-bg" id="addModal">
+  <div class="modal-box">
+    <div class="modal-title">// ADD NEW USER</div>
+    <form method="POST" action="{{ url_for('admin.add_user') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-ctrl" type="text" name="full_name" placeholder="e.g. Aman Gupta">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username *</label>
+          <input class="form-ctrl" type="text" name="username" placeholder="3-32 alphanumeric" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input class="form-ctrl" type="email" name="email" placeholder="user@company.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select class="form-ctrl" name="role">
+            {% for r in roles %}<option value="{{ r.name }}">{{ r.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group form-full">
+          <label class="form-label">Password * (min 8 chars, 1 uppercase, 1 number)</label>
+          <input class="form-ctrl" type="password" name="password" placeholder="StrongPass1" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal('addModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create User</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Edit User Modal ────────────────────────────────────────── -->
+<div class="modal-bg" id="editModal">
+  <div class="modal-box">
+    <div class="modal-title">// EDIT USER</div>
+    <form method="POST" id="editForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-ctrl" type="text" name="full_name" id="ef-fullname">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-ctrl" type="text" id="ef-username" disabled style="opacity:.4">
+        </div>
+        <div class="form-group form-full">
+          <label class="form-label">Email</label>
+          <input class="form-ctrl" type="email" name="email" id="ef-email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select class="form-ctrl" name="role" id="ef-role">
+            {% for r in roles %}<option value="{{ r.name }}">{{ r.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="justify-content:flex-end;flex-direction:row;align-items:center;gap:10px">
+          <label class="form-label" for="ef-active">Active</label>
+          <label class="toggle-switch">
+            <input type="checkbox" name="is_active" id="ef-active">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="closeModal('editModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditModal(id, username, fullName, email, role, isActive) {
+  document.getElementById('editForm').action = '/admin/users/' + id + '/edit';
+  document.getElementById('ef-username').value = username;
+  document.getElementById('ef-fullname').value = fullName;
+  document.getElementById('ef-email').value    = email;
+  document.getElementById('ef-role').value     = role;
+  document.getElementById('ef-active').checked = isActive;
+  openModal('editModal');
+}
+</script>
+{% endblock %}

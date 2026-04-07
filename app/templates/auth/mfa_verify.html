@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RBAC v2 — MFA Verification</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-grid"></div>
+  <div class="login-card">
+    <div class="login-top">
+      <div class="login-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+      </div>
+      <div class="login-brand">
+        <h1>MFA VERIFY</h1>
+        <p>TWO-FACTOR AUTHENTICATION</p>
+      </div>
+    </div>
+
+    {% if error %}
+    <div class="flash flash-danger" style="margin-bottom:16px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg>
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="login-hint">
+      Logged in as <span class="cred">{{ username }}</span><br>
+      Open your authenticator app and enter the 6-digit code for <span class="cred">RBAC System v2</span>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.mfa_verify') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label">6-Digit Code</label>
+        <input class="form-ctrl" type="text" name="totp_token"
+               placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+               autofocus autocomplete="one-time-code"
+               style="font-family:var(--mono);font-size:24px;letter-spacing:.3em;text-align:center">
+      </div>
+      <button type="submit" class="login-btn">VERIFY CODE →</button>
+    </form>
+
+    <div style="text-align:center;margin-top:16px">
+      <a href="{{ url_for('auth.login') }}" style="font-size:12px;color:var(--tx3)">← Back to login</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

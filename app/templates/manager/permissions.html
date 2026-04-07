@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Permissions{% endblock %}
+{% block page_title %}Permission Matrix{% endblock %}
+{% block breadcrumb %}<span>manager / permissions</span>{% endblock %}
+{% block content %}
+<div class="infobox">Read-only view. Only admins can modify permissions.</div>
+<div class="panel perm-matrix">
+  <table class="perm-table">
+    <thead>
+      <tr>
+        <th style="min-width:200px">Permission</th>
+        {% for role in roles %}<th style="text-align:center"><span class="badge badge-{{ role.name }}">{{ role.name }}</span></th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for perm in all_perms %}
+      <tr>
+        <td>{{ perm.name }}</td>
+        {% for role in roles %}
+        {% set has = perm.name in role.get_permissions() %}
+        <td style="text-align:center">
+          <div class="chk {% if has %}chk-yes{% else %}chk-no{% endif %}">
+            {% if has %}
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            {% endif %}
+          </div>
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

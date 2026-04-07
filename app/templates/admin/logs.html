@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Access Logs{% endblock %}
+{% block page_title %}Access Logs{% endblock %}
+{% block breadcrumb %}<span>admin / logs</span>{% endblock %}
+
+{% block content %}
+
+<form method="GET" class="filter-bar">
+  <input class="form-ctrl" type="text" name="user" value="{{ filter_user }}" placeholder="Filter by username...">
+  <select class="form-ctrl" name="status" onchange="this.form.submit()">
+    <option value="ALL"     {% if filter_status=='ALL'     %}selected{% endif %}>All statuses</option>
+    <option value="SUCCESS" {% if filter_status=='SUCCESS' %}selected{% endif %}>SUCCESS</option>
+    <option value="DENIED"  {% if filter_status=='DENIED'  %}selected{% endif %}>DENIED</option>
+    <option value="FAILED"  {% if filter_status=='FAILED'  %}selected{% endif %}>FAILED</option>
+  </select>
+  <button type="submit" class="btn">Search</button>
+  {% if filter_status != 'ALL' or filter_user %}
+  <a href="{{ url_for('admin.logs') }}" class="btn">Clear</a>
+  {% endif %}
+  <a href="{{ url_for('admin.export_logs', status=filter_status, user=filter_user) }}" class="btn btn-success" style="margin-left:auto">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Export CSV
+  </a>
+</form>
+
+<div class="panel">
+  <table class="tbl">
+    <thead>
+      <tr><th>#</th><th>Timestamp</th><th>User</th><th>IP</th><th>Action</th><th>Resource</th><th>Status</th><th>Details</th></tr>
+    </thead>
+    <tbody>
+      {% for lg in logs %}
+      <tr>
+        <td class="mono" style="color:var(--tx3)">{{ lg.id }}</td>
+        <td class="mono" style="font-size:11px">{{ lg.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td class="mono">{{ lg.username or '—' }}</td>
+        <td class="mono" style="font-size:11px;color:var(--tx3)">{{ lg.ip_address or '—' }}</td>
+        <td style="font-size:12px">{{ lg.action }}</td>
+        <td class="mono" style="font-size:11px;color:var(--tx3)">{{ lg.resource or '—' }}</td>
+        <td><span class="badge badge-{{ lg.status | lower }}">{{ lg.status }}</span></td>
+        <td style="font-size:11px;color:var(--tx3);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ lg.details or '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="color:var(--tx3);text-align:center;padding:28px">No log entries found</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--tx3)">
+  {{ logs | length }} entries shown (max 200) — <a href="{{ url_for('admin.export_logs') }}" style="color:var(--cyan)">export all as CSV</a>
+</div>
+{% endblock %}

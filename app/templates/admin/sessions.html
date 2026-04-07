@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Session History{% endblock %}
+{% block page_title %}Session History{% endblock %}
+{% block breadcrumb %}<span>admin / sessions</span>{% endblock %}
+
+{% block content %}
+
+<div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+  <div class="stat-card c-cyan">
+    <div class="stat-icon si-cyan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    </div>
+    <div class="stat-val">{{ active_count }}</div>
+    <div class="stat-label">Active Sessions</div>
+  </div>
+  <div class="stat-card c-green">
+    <div class="stat-icon si-green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    </div>
+    <div class="stat-val">{{ total_count }}</div>
+    <div class="stat-label">Total Sessions</div>
+  </div>
+  <div class="stat-card c-amber">
+    <div class="stat-icon si-amber">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+    </div>
+    <div class="stat-val">{{ sessions | selectattr('mfa_used') | list | length }}</div>
+    <div class="stat-label">MFA-Secured Sessions</div>
+  </div>
+</div>
+
+<form method="GET" class="filter-bar">
+  <input class="form-ctrl" type="text" name="user" value="{{ filter_user }}" placeholder="Filter by username...">
+  <select class="form-ctrl" name="role" onchange="this.form.submit()">
+    <option value="ALL" {% if filter_role=='ALL' %}selected{% endif %}>All roles</option>
+    {% for r in roles %}
+    <option value="{{ r.name }}" {% if filter_role==r.name %}selected{% endif %}>{{ r.name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn">Search</button>
+  {% if filter_role != 'ALL' or filter_user %}
+  <a href="{{ url_for('admin.sessions') }}" class="btn">Clear</a>
+  {% endif %}
+</form>
+
+<div class="panel">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>User</th>
+        <th>Role</th>
+        <th>IP Address</th>
+        <th>Login Time</th>
+        <th>Logout Time</th>
+        <th>Duration</th>
+        <th>MFA</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td class="mono" style="color:var(--tx3)">{{ s.id }}</td>
+        <td class="mono">{{ s.username }}</td>
+        <td><span class="badge badge-{{ s.role }}">{{ s.role }}</span></td>
+        <td class="mono" style="font-size:11px;color:var(--tx3)">{{ s.ip_address or '—' }}</td>
+        <td class="mono" style="font-size:11px">{{ s.login_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td class="mono" style="font-size:11px;color:var(--tx2)">
+          {{ s.logout_at.strftime('%Y-%m-%d %H:%M:%S') if s.logout_at else '—' }}
+        </td>
+        <td class="mono" style="font-size:11px;color:var(--cyan)">{{ s.duration }}</td>
+        <td>
+          {% if s.mfa_used %}
+          <span class="badge badge-success">MFA ✓</span>
+          {% else %}
+          <span class="badge" style="background:var(--bg3);color:var(--tx3);border-color:var(--line)">No MFA</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if not s.logout_at %}
+          <span class="badge badge-success">Active</span>
+          {% else %}
+          <span class="badge" style="background:var(--bg3);color:var(--tx3);border-color:var(--line)">Ended</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" style="text-align:center;color:var(--tx3);padding:28px">No sessions found</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--tx3)">
+  Showing {{ sessions | length }} sessions (max 200)
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Manager Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}<span>manager / overview</span>{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card c-cyan">
+    <div class="stat-icon si-cyan"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg></div>
+    <div class="stat-val">{{ stats.total_users }}</div>
+    <div class="stat-label">Total Users</div>
+  </div>
+  <div class="stat-card c-green">
+    <div class="stat-icon si-green"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+    <div class="stat-val">{{ stats.total_logins }}</div>
+    <div class="stat-label">Successful Logins</div>
+  </div>
+  <div class="stat-card c-red">
+    <div class="stat-icon si-red"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></div>
+    <div class="stat-val">{{ stats.denied_count }}</div>
+    <div class="stat-label">Access Denials</div>
+  </div>
+  <div class="stat-card c-amber">
+    <div class="stat-icon si-amber"><svg viewBox="0 0 24 24"><polygon points="10.29 3.86 1.82 18 22.18 18 13.71 3.86 10.29 3.86"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div>
+    <div class="stat-val">{{ stats.failed_logins }}</div>
+    <div class="stat-label">Failed Logins</div>
+  </div>
+</div>
+<div class="section">
+  <div class="section-head"><span class="section-title">Recent Activity</span></div>
+  <div class="panel">
+    <table class="tbl">
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for lg in recent_logs %}
+        <tr>
+          <td class="mono">{{ lg.timestamp.strftime('%H:%M:%S') }}</td>
+          <td class="mono">{{ lg.username or '—' }}</td>
+          <td style="font-size:12px">{{ lg.action }}</td>
+          <td><span class="badge badge-{{ lg.status | lower }}">{{ lg.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="color:var(--tx3);text-align:center;padding:20px">No activity</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

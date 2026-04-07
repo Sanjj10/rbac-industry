@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Access Requests{% endblock %}
+{% block page_title %}Access Requests{% endblock %}
+{% block breadcrumb %}<span>admin / requests</span>{% endblock %}
+
+{% block content %}
+
+{% if pending %}
+<div class="section">
+  <div class="section-head">
+    <span class="section-title">Pending Review <span class="section-count">{{ pending | length }}</span></span>
+  </div>
+  <div class="panel">
+    <table class="tbl">
+      <thead><tr><th>User</th><th>Requested Permission</th><th>Reason</th><th>Submitted</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for req in pending %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="ua av-{{ req.requester.role.name }}">{{ req.requester.initials }}</div>
+              <div>
+                <div style="font-size:13px">{{ req.requester.full_name or req.requester.username }}</div>
+                <div class="mono" style="font-size:11px;color:var(--tx3)">{{ req.requester.role.name }}</div>
+              </div>
+            </div>
+          </td>
+          <td><code style="font-family:var(--mono);font-size:11px;background:var(--bg3);padding:2px 8px;border-radius:3px;color:var(--cyan)">{{ req.permission }}</code></td>
+          <td style="font-size:12px;color:var(--tx2);max-width:240px">{{ req.reason }}</td>
+          <td class="mono" style="font-size:11px;color:var(--tx3)">{{ req.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <form method="POST" action="{{ url_for('admin.review_request', rid=req.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="approve">
+                <button type="submit" class="btn btn-success btn-sm">Approve</button>
+              </form>
+              <form method="POST" action="{{ url_for('admin.review_request', rid=req.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="reject">
+                <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="infobox">No pending requests. All caught up.</div>
+{% endif %}
+
+{% if resolved %}
+<div class="section">
+  <div class="section-head">
+    <span class="section-title">Recently Resolved</span>
+  </div>
+  <div class="panel">
+    <table class="tbl">
+      <thead><tr><th>User</th><th>Permission</th><th>Status</th><th>Reviewed By</th><th>Resolved At</th></tr></thead>
+      <tbody>
+        {% for req in resolved %}
+        <tr>
+          <td class="mono">{{ req.requester.username }}</td>
+          <td><code style="font-family:var(--mono);font-size:11px;background:var(--bg3);padding:2px 8px;border-radius:3px;color:var(--tx2)">{{ req.permission }}</code></td>
+          <td><span class="badge badge-{{ req.status }}">{{ req.status }}</span></td>
+          <td class="mono" style="font-size:11px">{{ req.reviewer.username if req.reviewer else '—' }}</td>
+          <td class="mono" style="font-size:11px;color:var(--tx3)">{{ req.reviewed_at.strftime('%Y-%m-%d %H:%M') if req.reviewed_at else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
